@@ -1240,6 +1240,10 @@ end
     @test prob[sym] ≈ prob[original] .+ (prob.tspan[1] - prob.ps[delay])
     integ = init(prob, MethodOfSteps(Tsit5()))
     step!(integ, 10.0, true)
+    ts = range(integ.tprev, integ.t; length = 4)[2:3]
+    expected = [SciMLBase.get_sol(integ)(ti - integ.ps[delay]; idxs = original) for ti in ts]
+    @test integ(first(ts); idxs = sym) ≈ first(expected)
+    @test integ(collect(ts); idxs = sym).u ≈ expected
     @test integ[sym] ≈ SciMLBase.get_sol(integ)(integ.t - integ.ps[delay]; idxs = original)
     sol = solve(prob, MethodOfSteps(Tsit5()))
     @test sol[sym] ≈ sol(sol.t .- sol.ps[delay]; idxs = original)

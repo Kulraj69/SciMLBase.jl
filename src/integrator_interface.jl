@@ -1175,7 +1175,8 @@ function symbolic_interpolation(
         integrator::DEIntegrator, t::Number, idxs, ::Type{deriv} = Val{0}
     ) where {deriv}
     error_if_observed_derivative(integrator, idxs, deriv)
-    state = ProblemState(; u = integrator(t, deriv), p = parameter_values(integrator), t = t)
+    h = is_markovian(integrator) ? nothing : get_history_function(integrator)
+    state = ProblemState(; u = integrator(t, deriv), p = parameter_values(integrator), t, h)
     return getsym(integrator, idxs)(state)
 end
 
@@ -1185,9 +1186,10 @@ function symbolic_interpolation(
     error_if_observed_derivative(integrator, idxs, deriv)
     getter = getsym(integrator, idxs)
     p = parameter_values(integrator)
+    h = is_markovian(integrator) ? nothing : get_history_function(integrator)
     us = integrator(t, deriv)
     u = map(eachindex(t)) do i
-        getter(ProblemState(; u = us[i], p = p, t = t[i]))
+        getter(ProblemState(; u = us[i], p, t = t[i], h))
     end
     return DiffEqArray(u, collect(t), p, integrator)
 end
